@@ -4,6 +4,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -22,6 +23,9 @@ class Student(BaseModel):
     Extracurricular: int = Field(ge=0, le=1)
     Music: int = Field(ge=0, le=1)
 
+@app.get("/")
+def home():
+    return FileResponse(Path(__file__).parent / "index.html")
 
 @app.post("/predict")
 def predict(s: Student):
