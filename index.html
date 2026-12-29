@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EduPredict: Prediksi IPK</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+</head>
+<body class="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
+<header class="max-w-4xl mx-auto px-4 py-6">
+  <h1 class="text-3xl font-bold">EduPredict</h1>
+  <p class="text-gray-500 dark:text-gray-400">Perkirakan IPK dari kebiasaan belajar dan kegiatanmu.</p>
+</header>
+<main class="max-w-4xl mx-auto px-4 pb-10 grid gap-6 md:grid-cols-5">
+  <form id="form" class="md:col-span-3 space-y-5 bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-6">
+    <label class="block font-medium">Belajar per minggu: <b id="studyOut">10</b> jam
+      <input id="study" type="range" min="0" max="20" step="0.5" value="10" class="w-full mt-2 accent-lime-500">
+    </label>
+    <label class="block font-medium">Ketidakhadiran (0–30 kali)
+      <input id="absences" type="number" min="0" max="30" step="1" value="3" required class="w-full mt-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-transparent px-4 py-2 focus:outline-none focus:ring-2 focus:ring-lime-500">
+    </label>
+    <label class="block font-medium">Gender
+      <select id="gender" class="w-full mt-2 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-lime-500">
+        <option value="0">Laki-laki</option><option value="1">Perempuan</option>
+      </select>
+    </label>
+    <div id="toggles" class="space-y-3"></div>
+    <button id="btn" class="w-full rounded-full bg-lime-400 hover:bg-lime-500 text-gray-900 font-bold py-3 disabled:opacity-50">Prediksi IPK</button>
+  </form>
+  <aside class="md:col-span-2 self-start bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-6 text-center" aria-live="polite">
+    <p class="font-medium">Perkiraan IPK</p>
+    <p id="gpa" class="text-6xl font-bold my-4 text-lime-600">–</p>
+    <div class="h-2 rounded-full bg-gray-200 dark:bg-gray-800"><div id="bar" class="h-2 w-0 rounded-full bg-lime-500 transition-all"></div></div>
+    <p id="msg" class="text-sm text-gray-500 dark:text-gray-400 mt-4">Isi data lalu tekan Prediksi IPK.</p>
+  </aside>
+  <details id="math" hidden class="md:col-span-5 bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-6">
+    <summary class="text-xl font-bold cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-lime-500">Nerds analytics</summary>
+    <p class="font-mono my-3">ŷ = β₀ + β₁x₁ + β₂x₂ + … + β₆x₆</p>
+    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Jam belajar dan absen distandarkan dulu: z = (nilai − rata-rata) / simpangan baku. Fitur ya/tidak bernilai 1 atau 0.</p>
+    <div class="overflow-x-auto"><table class="w-full text-sm whitespace-nowrap">
+      <thead><tr class="text-left border-b border-gray-200 dark:border-gray-700"><th class="py-2 pr-4">Fitur</th><th class="pr-4">Nilai x</th><th class="pr-4">β × x</th><th class="w-1/4">Pengaruh</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <p id="sum" class="font-mono mt-4 break-words"></p>
+  </details>
+</main>
+<script>
+// Ganti dengan URL backend setelah deploy, mis. https://nama-app.onrender.com/predict
+const API_URL = "http://localhost:8000/predict";
+const $ = id => document.getElementById(id);
+
+[["tutoring","Ikut tutoring / les"],["extracurricular","Ikut ekskul / non-akademik"],["music","Ikut kegiatan musik"]].forEach(([id,label]) => {
+  $("toggles").insertAdjacentHTML("beforeend",
+    `<label class="flex items-center justify-between font-medium">${label}<input id="${id}" type="checkbox" class="w-5 h-5 accent-lime-500"></label>`);
+});
+$("study").oninput = e => $("studyOut").textContent = e.target.value;
+
+const NAMES = { StudyTimeWeekly: "Jam belajar", Absences: "Ketidakhadiran", Gender: "Gender",
+  Tutoring: "Tutoring", Extracurricular: "Ekskul", Music: "Musik" };
+const f = n => n.toFixed(3);
+
+function showMath({ intercept, terms, raw, gpa }) {
+  const max = Math.max(...terms.map(t => Math.abs(t.coef * t.x)), 0.001);
+  $("rows").innerHTML = terms.map((t, i) => {
+    const c = t.coef * t.x;
+    const x = t.scale ? `(${t.raw} − ${f(t.mean)}) / ${f(t.scale)} = ${f(t.x)}` : f(t.x).replace(".000", "");
+    return `<tr class="border-b border-gray-100 dark:border-gray-800"><td class="py-2 pr-4">x${"₁₂₃₄₅₆"[i]} ${NAMES[t.feature]}</td>
+      <td class="pr-4 font-mono">${x}</td><td class="pr-4 font-mono">${f(t.coef)} × ${f(t.x)} = ${f(c)}</td>
+      <td><div class="h-2 rounded-full ${c < 0 ? "bg-red-500" : "bg-lime-500"}" style="width:${Math.abs(c) / max * 100}%"></div></td></tr>`;
+  }).join("");
+  $("sum").textContent = `ŷ = ${f(intercept)} (β₀)` +
+    terms.map(t => { const c = t.coef * t.x; return ` ${c < 0 ? "−" : "+"} ${f(Math.abs(c))}`; }).join("") +
+    ` = ${f(raw)}` + (raw !== gpa ? `, dibatasi ke ${f(gpa)}` : "");
+  $("math").hidden = false;
+}
+
+async function fetchPrediction(data) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 70000); // server gratis bisa lambat bangun
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+      signal: ctrl.signal
+    });
+    if (!res.ok) throw new Error(`Server membalas error ${res.status}.`);
+    const json = await res.json();
+    if (!Number.isFinite(json.gpa)) throw new Error("Respons server tidak berisi nilai gpa.");
+    return json;
+  } finally { clearTimeout(timer); }
+}
+
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  $("btn").disabled = true;
+  $("math").hidden = true;
+  $("gpa").textContent = "…"; $("bar").style.width = "0";
+  $("msg").textContent = "Menghubungi model…";
+  try {
+    const result = await fetchPrediction({
+      StudyTimeWeekly: Number($("study").value),
+      Gender: Number($("gender").value),
+      Tutoring: Number($("tutoring").checked),
+      Absences: Number($("absences").value),
+      Extracurricular: Number($("extracurricular").checked),
+      Music: Number($("music").checked)
+    });
+    const gpa = result.gpa;
+    showMath(result);
+    $("gpa").textContent = gpa.toFixed(2);
+    $("bar").style.width = `${gpa / 4 * 100}%`;
+    $("msg").textContent = "Skala 0–4. Ini estimasi model, bukan nilai resmi.";
+  } catch (err) {
+    $("gpa").textContent = "–";
+    $("msg").textContent = err instanceof TypeError || err.name === "AbortError"
+      ? "Backend tidak bisa dihubungi. Cek API_URL, server, dan CORS." : err.message;
+  } finally { $("btn").disabled = false; }
+};
+</script>
+</body>
+</html>
