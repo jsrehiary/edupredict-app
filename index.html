@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EduPredict: Prediksi IPK</title>
+<title>EduPredict: Prediksi GPA</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
 <header class="max-w-4xl mx-auto px-4 py-6">
   <h1 class="text-3xl font-bold">EduPredict</h1>
-  <p class="text-gray-500 dark:text-gray-400">Perkirakan IPK dari kebiasaan belajar dan kegiatanmu.</p>
+  <p class="text-gray-500 dark:text-gray-400">Perkirakan GPA dari kebiasaan belajar dan kegiatanmu.</p>
 </header>
 <main class="max-w-4xl mx-auto px-4 pb-10 grid gap-6 md:grid-cols-5">
   <form id="form" class="md:col-span-3 space-y-5 bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-6">
@@ -25,13 +25,13 @@
       </select>
     </label>
     <div id="toggles" class="space-y-3"></div>
-    <button id="btn" class="w-full rounded-full bg-lime-400 hover:bg-lime-500 text-gray-900 font-bold py-3 disabled:opacity-50">Prediksi IPK</button>
+    <button id="btn" class="w-full rounded-full bg-lime-400 hover:bg-lime-500 text-gray-900 font-bold py-3 disabled:opacity-50">Prediksi GPA</button>
   </form>
   <aside class="md:col-span-2 self-start bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-6 text-center" aria-live="polite">
-    <p class="font-medium">Perkiraan IPK</p>
+    <p class="font-medium">Perkiraan GPA</p>
     <p id="gpa" class="text-6xl font-bold my-4 text-lime-600">–</p>
     <div class="h-2 rounded-full bg-gray-200 dark:bg-gray-800"><div id="bar" class="h-2 w-0 rounded-full bg-lime-500 transition-all"></div></div>
-    <p id="msg" class="text-sm text-gray-500 dark:text-gray-400 mt-4">Isi data lalu tekan Prediksi IPK.</p>
+    <p id="msg" class="text-sm text-gray-500 dark:text-gray-400 mt-4">Isi data lalu tekan Prediksi GPA.</p>
   </aside>
   <details id="math" hidden class="md:col-span-5 bg-white dark:bg-gray-900 rounded-3xl shadow-xl p-6">
     <summary class="text-xl font-bold cursor-pointer rounded focus-visible:ring-2 focus-visible:ring-lime-500">Nerds analytics</summary>
